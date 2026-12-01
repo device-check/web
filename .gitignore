@@ -1,0 +1,103 @@
+
+# ==========================================
+# .NET - Build outputs
+# ==========================================
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Ll]ogs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+
+# ==========================================
+# Visual Studio
+# ==========================================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.sln.ide
+
+# ==========================================
+# Rider / JetBrains
+# ==========================================
+.idea/
+*.sln.iml
+*.DotSettings.user
+
+# ==========================================
+# VS Code
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# ==========================================
+# NuGet
+# ==========================================
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+
+# ==========================================
+# Test results and coverage
+# ==========================================
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.coverage
+*.coveragexml
+coverage/
+coverage.*
+*.trx
+
+# ==========================================
+# Application configuration and secrets
+# ==========================================
+appsettings.Development.json
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+secrets.json
+
+# ==========================================
+# Publish / deployment
+# ==========================================
+publish/
+[Pp]ublish/
+*.publishsettings
+*.azurePubxml
+*.publish.xml
+
+# ==========================================
+# Docker
+# ==========================================
+.docker/
+
+# ==========================================
+# Node.js (if frontend tooling is added)
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==========================================
+# Temporary files
+# ==========================================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.cache
+Thumbs.db
+.DS_Store
