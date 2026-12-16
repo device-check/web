@@ -1,0 +1,20 @@
+/* Formulários: validação do Blazor e estado desabilitado dos botões */
+
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+
+/* Vale para todas as páginas (inclusive as mensagens do ValidationMessage). */
+.validation-message {
+    color: #dc2626;
+    font-size: 12px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

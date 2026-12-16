@@ -1,7 +1,3 @@
-using application.Interfaces;
-using application.UseCases.ComputerPhysicalLocationUseCases;
-using application.UseCases.ComputerUseCases;
-using infrastructure.HttpClients;
 using interface_adapters.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,21 +6,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddHttpClient<IComputerHttpClient, ComputerHttpClient>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Gateway:Url"]!);
-});
-
-builder.Services.AddHttpClient<IComputerPhysicalLocationHttpClient, ComputerPhysicalLocationHttpClient>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Gateway:Url"]!);
-});
-
-builder.Services.AddScoped<GetComputerUseCase>();
-builder.Services.AddScoped<GetComputerPhysicalLocationUseCase>();
-builder.Services.AddScoped<AddComputerUseCase>();
-builder.Services.AddScoped<UpdateComputerUseCase>();
-builder.Services.AddScoped<DeleteComputerUseCase>();
+// Composition root (projeto dependency-injection).
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 

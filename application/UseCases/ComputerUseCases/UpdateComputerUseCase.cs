@@ -1,19 +1,20 @@
-﻿using application.Interfaces;
+using application.Dtos.Computer;
+using application.Interfaces;
 
 namespace application.UseCases.ComputerUseCases
 {
     public class UpdateComputerUseCase
     {
-        private readonly IComputerHttpClient _client;
+        private readonly IComputerRepository _computerRepository;
 
-        public UpdateComputerUseCase(IComputerHttpClient client)
+        public UpdateComputerUseCase(IComputerRepository computerRepository)
         {
-            _client = client;
+            _computerRepository = computerRepository;
         }
 
-        public async Task<HttpResponseMessage> ExecuteAsync(string id_computer, string? computerMacAddress, string? computerIpv4Address, Guid? id_computer_physical_location)
-        {          
-            return await _client.UpdateAsync(id_computer, computerMacAddress, computerIpv4Address, id_computer_physical_location);
+        public Task ExecuteAsync(string computerId, ComputerUpdateDto computer)
+        {
+            return _computerRepository.UpdateAsync(computerId, computer);
         }
     }
 }

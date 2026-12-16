@@ -1,19 +1,5 @@
-﻿@page "/computador/adicionar"
+@page "/computador/adicionar"
 @rendermode InteractiveServer
-
-@using Dtos.Computer
-@using Dtos.ComputerPhysicalLocation
-@using Dtos.Campus
-@using Dtos.Building
-@using Dtos.Room
-@using Microsoft.AspNetCore.Components.Forms
-@using Responses
-@using application.UseCases.ComputerPhysicalLocationUseCases
-@using application.UseCases.ComputerUseCases
-
-@inject NavigationManager Navigation
-@inject GetComputerPhysicalLocationUseCase getComputerPhysicalLocationUseCase
-@inject AddComputerUseCase addComputerUseCase
 
 <PageTitle>Adicionar computador</PageTitle>
 
@@ -45,7 +31,7 @@
             </span>
         </div>
 
-        <div class="progress" style="height: 7px;">
+        <div class="progress step-progress">
             <div class="progress-bar"
                  role="progressbar"
                  style="width: @(CurrentStep * 33.33)%">
@@ -180,7 +166,7 @@
                             @foreach (var location in PhysicalLocations)
                             {
                                 <option value="@location.id_computer_physical_location">
-                                    @GetLocationDescription(location)
+                                    @location.ToDisplayText()
                                 </option>
                             }
 
@@ -247,7 +233,7 @@
 
                         @if (SelectedLocation is not null)
                         {
-                            @GetLocationDescription(SelectedLocation)
+                            @SelectedLocation.ToDisplayText()
                         }
                         else
                         {
@@ -297,7 +283,6 @@
     </div>
 
 </div>
-
 
 <!-- NEW PHYSICAL LOCATION MODAL -->
 @if (ShowNewLocationForm)
@@ -470,288 +455,4 @@
             </div>
         </div>
     </div>
-}
-
-
-@code {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // --------------------------------------------------
-    // FORM MODELS
-    // --------------------------------------------------
-
-    private ComputerCreateDto ComputerCreateDto = new()
-    {
-        ComputerMacAddress = string.Empty,
-        ComputerIpv4Address = string.Empty,       
-        IdComputerPhysicalLocation = Guid.Empty
-    };
-
-    private ComputerPhysicalLocationCreateDto PhysicalLocationCreateDto = new()
-    {
-        IdCampus = Guid.Empty,
-        IdBuilding = Guid.Empty,
-        FloorNumber = 0,
-        IdRoom = Guid.Empty
-    };
-
-
-    // --------------------------------------------------
-    // NAVIGATION
-    // --------------------------------------------------
-
-    private int CurrentStep = 1;
-
-    private string GetStepDescription()
-    {
-        return CurrentStep switch
-        {
-            1 => "Identificação do computador",
-            2 => "Localização física",
-            3 => "Finalização",
-            _ => string.Empty
-        };
-    }
-
-    private async Task GoToLocationStep()
-    {
-        CurrentStep = 2;
-
-
-
-        // TODO: Consultar as localizações físicas utilizando o UseCase.
-
-        // Executar a consulta apenas quando necessário.
-
-
-
-        var computerPhysicalLocationHttpResponse = await getComputerPhysicalLocationUseCase.ExecuteAsync(1, 10);
-        var computerPhysicalLocationHttpResponseObject = await computerPhysicalLocationHttpResponse.Content.ReadFromJsonAsync<ApiResponse<List<ComputerPhysicalLocationReadDto>>>();
-
-
-
-        PhysicalLocations = computerPhysicalLocationHttpResponseObject.Data;
-    }
-
-    private void GoToFinalStep()
-    {
-        if (ComputerCreateDto.IdComputerPhysicalLocation == Guid.Empty)
-        {
-            LocationError = "Selecione uma localização física.";
-            return;
-        }
-
-        LocationError = string.Empty;
-        CurrentStep = 3;
-    }
-
-    private void PreviousStep()
-    {
-        if (CurrentStep > 1)
-            CurrentStep--;
-    }
-
-
-    // --------------------------------------------------
-    // PHYSICAL LOCATIONS
-    // --------------------------------------------------
-
-    private List<ComputerPhysicalLocationReadDto> PhysicalLocations = [];
-
-    private bool IsLoadingLocations;
-
-    private string LocationError = string.Empty;
-
-    private ComputerPhysicalLocationReadDto? SelectedLocation =>
-        PhysicalLocations.FirstOrDefault(
-            x => x.id_computer_physical_location ==
-                 ComputerCreateDto.IdComputerPhysicalLocation);
-
-    private string GetLocationDescription(
-        ComputerPhysicalLocationReadDto location)
-    {
-        return $"{location.Campus.Name} | " +
-               $"{location.Building.Name} | " +
-               $"Andar {location.Floor} | " +
-               $"{location.Room.Name}";
-    }
-
-
-    // --------------------------------------------------
-    // NEW PHYSICAL LOCATION
-    // --------------------------------------------------
-
-    private bool ShowNewLocationForm;
-    private bool IsCreatingLocation;
-
-    private string LocationCreationError = string.Empty;
-
-    private List<CampusReadDto> Campuses = [];
-    private List<BuildingReadDto> Buildings = [];
-    private List<RoomReadDto> Rooms = [];
-
-    private void OpenNewLocationForm()
-    {
-        ShowNewLocationForm = true;
-        LocationCreationError = string.Empty;
-
-        ResetPhysicalLocationForm();
-
-        // TODO: Consultar os campi utilizando o UseCase de leitura.
-    }
-
-    private void CloseNewLocationForm()
-    {
-        ShowNewLocationForm = false;
-    }
-
-    private void ResetPhysicalLocationForm()
-    {
-        PhysicalLocationCreateDto = new()
-        {
-            IdCampus = Guid.Empty,
-            IdBuilding = Guid.Empty,
-            FloorNumber = 0,
-            IdRoom = Guid.Empty
-        };
-
-        Buildings.Clear();
-        Rooms.Clear();
-    }
-
-    private void OnCampusChanged()
-    {
-        // Limpar os dados dependentes do campus anterior.
-        PhysicalLocationCreateDto.IdBuilding = Guid.Empty;
-        PhysicalLocationCreateDto.IdRoom = Guid.Empty;
-
-        Buildings.Clear();
-        Rooms.Clear();
-
-        // TODO: Consultar os prédios do campus selecionado utilizando o UseCase.
-    }
-
-    private void OnBuildingChanged()
-    {
-        // Limpar a sala selecionada anteriormente.
-        PhysicalLocationCreateDto.IdRoom = Guid.Empty;
-
-        Rooms.Clear();
-
-        // TODO: Consultar as salas do prédio selecionado utilizando o UseCase.
-    }
-
-    private async Task HandleCreatePhysicalLocation()
-    {
-        LocationCreationError = string.Empty;
-
-        if (PhysicalLocationCreateDto.IdCampus == Guid.Empty ||
-            PhysicalLocationCreateDto.IdBuilding == Guid.Empty ||
-            PhysicalLocationCreateDto.IdRoom == Guid.Empty)
-        {
-            LocationCreationError = "Preencha todos os campos da localização.";
-            return;
-        }
-
-        IsCreatingLocation = true;
-
-        try
-        {
-            // TODO:
-            // 1. Invocar o UseCase de criação da localização física.
-            // 2. Obter o ComputerPhysicalLocationReadDto retornado,
-            //    incluindo seu id_computer_physical_location.
-            // 3. Adicionar o resultado em PhysicalLocations.
-            // 4. Atualizar ComputerCreateDto.id_computer_physical_location
-            //    com o identificador da localização criada.
-            // 5. Fechar o formulário de criação.
-
-        }
-        catch (Exception)
-        {
-            LocationCreationError =
-                "Não foi possível cadastrar a localização física.";
-        }
-        finally
-        {
-            IsCreatingLocation = false;
-        }
-    }
-
-
-    // --------------------------------------------------
-    // COMPLEMENTARY DATA
-    // --------------------------------------------------
-
-    private class LookupOption
-    {
-        public Guid Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-    }
-
-    private List<LookupOption> ComputerTypes = [];
-    private List<LookupOption> PowerStatuses = [];
-    private List<LookupOption> Supports = [];
-
-
-    // --------------------------------------------------
-    // COMPUTER CREATION
-    // --------------------------------------------------
-
-    private bool IsSubmitting;
-    private string SubmitError = string.Empty;
-
-    private async Task HandleValidSubmit()
-    {
-        SubmitError = string.Empty;       
-
-        IsSubmitting = true;
-
-        try
-        {
-            addComputerUseCase.ExecuteAsync(ComputerCreateDto.ComputerMacAddress, ComputerCreateDto.ComputerIpv4Address, ComputerCreateDto.IdComputerPhysicalLocation);
-            //NavigateTo("/computador");
-            // TODO:
-            // Invocar o CreateComputerUseCase passando ComputerCreateDto.
-            // Após a criação bem-sucedida, navegar para /computadores.
-        }
-        catch (Exception)
-        {
-            SubmitError = "Não foi possível cadastrar o computador.";
-        }
-        finally
-        {
-            IsSubmitting = false;
-        }
-    }
-
 }

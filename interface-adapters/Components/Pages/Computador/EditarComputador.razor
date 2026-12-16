@@ -1,18 +1,5 @@
-﻿@page "/computador/editar/{id_computer}"
+@page "/computador/editar/{id_computer}"
 @rendermode InteractiveServer
-
-@using Dtos.Computer
-@using System.ComponentModel.DataAnnotations
-@using Dtos.ComputerPhysicalLocation
-@using Responses
-@using application.UseCases.ComputerPhysicalLocationUseCases
-@using application.UseCases.ComputerUseCases
-
-@inject NavigationManager Navigation
-@inject GetComputerUseCase _getComputerUseCase
-@inject UpdateComputerUseCase _updateComputerUseCase
-@inject DeleteComputerUseCase _deleteComputerUseCase
-@inject GetComputerPhysicalLocationUseCase _getComputerPhysicalLocationUseCase
 
 <PageTitle>Editar computador</PageTitle>
 
@@ -32,11 +19,11 @@
             <p>Aguarde enquanto buscamos os dados.</p>
         </div>
     }
-    else if (ErrorMessage is not null)
+    else if (LoadErrorMessage is not null)
     {
         <div class="empty-state">
             <h3>Não foi possível carregar o computador</h3>
-            <p>@ErrorMessage</p>
+            <p>@LoadErrorMessage</p>
 
             <button type="button" @onclick="GoBack">
                 Voltar
@@ -91,7 +78,7 @@
                             @foreach (var location in PhysicalLocations)
                             {
                                 <option value="@location.id_computer_physical_location" class="form-select">
-                                    @GetLocationDescription(location)
+                                    @location.ToDisplayText()
                                 </option>
                             }
 
@@ -177,142 +164,3 @@
         </section>
     }
 </div>
-
-@code {
-
-    [Parameter]
-    public string id_computer { get; set; }
-
-    private ComputerUpdateDto Model { get; set; } = new();
-
-    private List<ComputerPhysicalLocationReadDto> PhysicalLocations = [];
-
-    private string? PhysicalLocationId { get; set; }
-
-    private bool IsLoading { get; set; } = true;
-
-    private bool IsSaving { get; set; }
-
-    private bool IsDeleting { get; set; }
-
-    private bool ShowDeleteConfirmation { get; set; }
-
-    private string? ErrorMessage { get; set; }
-
-    private string? SuccessMessage { get; set; }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        await LoadComputerAsync();
-    }
-
-    private async Task LoadComputerAsync()
-    {
-        IsLoading = true;
-        ErrorMessage = null;
-
-        var physicalLocationsResponseMessage = await _getComputerPhysicalLocationUseCase.ExecuteAsync(1, 1000);
-        var apiResponses = await physicalLocationsResponseMessage.Content.ReadFromJsonAsync<ApiResponse<List<ComputerPhysicalLocationReadDto>>>();
-        PhysicalLocations = apiResponses.Data;
-
-        try
-        {
-            var httpResponse = await _getComputerUseCase.ExecuteAsync(id_computer);
-            var apiResponse = await httpResponse.Content.ReadFromJsonAsync<ApiResponse<ComputerReadDto>>();
-            var computer = apiResponse.Data;
-
-            Model.ComputerMacAddress = computer.ComputerMacAddress;
-            Model.ComputerIpv4Address = computer.ComputerIpv4Address;
-
-            PhysicalLocationId = computer.ComputerPhysicalLocation?.id_computer_physical_location.ToString();
-            // Executar o caso de uso GetComputerByMacAddressUseCase
-            // utilizando MacAddress como parâmetro.
-            //
-            // Após obter o ComputerReadDto, preencher:
-            //
-            // Model.ComputerMacAddress = computer.ComputerMacAddress;
-            // Model.ComputerIpv4Address = computer.ComputerIpv4Address;
-            //
-            // PhysicalLocationId = computer.ComputerPhysicalLocation
-            //     ?.IdComputerPhysicalLocation.ToString();
-        }
-        catch (Exception)
-        {
-            ErrorMessage = "Não foi possível carregar os dados do computador.";
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private async Task UpdateAsync()
-    {
-        IsSaving = true;
-        ErrorMessage = null;
-        SuccessMessage = null;
-
-        try
-        {
-            await _updateComputerUseCase.ExecuteAsync(id_computer, Model.ComputerMacAddress, Model.ComputerIpv4Address, Model.IdComputerPhysicalLocation);
-            // Converter o identificador da localização física:
-            //
-            // Model.IdComputerPhysicalLocation =
-            //     Guid.Parse(PhysicalLocationId);
-
-            // Executar o caso de uso UpdateComputerUseCase
-            // enviando Model.
-
-            // Verificar o resultado da operação.
-
-            SuccessMessage = "Computador atualizado com sucesso.";
-        }
-        catch (Exception)
-        {
-            ErrorMessage = "Não foi possível atualizar o computador.";
-        }
-        finally
-        {
-            IsSaving = false;
-        }
-    }
-
-    private async Task DeleteAsync()
-    {
-        IsDeleting = true;
-        ErrorMessage = null;
-
-        try
-        {
-            await _deleteComputerUseCase.ExecuteAsync(id_computer);
-            // Executar o caso de uso DeleteComputerUseCase
-            // utilizando MacAddress como parâmetro.
-
-            // Verificar o resultado da operação.
-
-            Navigation.NavigateTo("/computador");
-        }
-        catch (Exception)
-        {
-            ErrorMessage = "Não foi possível excluir o computador.";
-        }
-        finally
-        {
-            IsDeleting = false;
-        }
-    }
-
-    private string GetLocationDescription(
-        ComputerPhysicalLocationReadDto location)
-    {
-        return $"{location.Campus.Name} | " +
-               $"{location.Building.Name} | " +
-               $"Andar {location.Floor} | " +
-               $"{location.Room.Name}";
-    }
-
-    private void GoBack()
-    {
-        Navigation.NavigateTo("/computador");
-    }
-}

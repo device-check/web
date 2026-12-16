@@ -1,0 +1,4 @@
+/* Barra de progresso do assistente. A largura é dinâmica e continua inline na marcação. */
+.step-progress {
+    height: 7px;
+}

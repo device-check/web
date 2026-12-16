@@ -1,19 +1,19 @@
-﻿using application.Interfaces;
+using application.Interfaces;
 
 namespace application.UseCases.ComputerUseCases
 {
     public class DeleteComputerUseCase
     {
-        private readonly IComputerHttpClient _client;
+        private readonly IComputerRepository _computerRepository;
 
-        public DeleteComputerUseCase(IComputerHttpClient client)
+        public DeleteComputerUseCase(IComputerRepository computerRepository)
         {
-            _client = client;
+            _computerRepository = computerRepository;
         }
 
-        public async Task<HttpResponseMessage> ExecuteAsync(string id_computer)
+        public Task ExecuteAsync(string computerId)
         {
-            return await _client.DeleteAsync(id_computer);
+            return _computerRepository.DeleteAsync(computerId);
         }
     }
 }
