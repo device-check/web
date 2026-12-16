@@ -1,9 +1,20 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.37614.0 d17.14
+VisualStudioVersion = 17.14.37614.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "interface-adapters", "interface-adapters\interface-adapters.csproj", "{470939A4-E5B7-4D3D-B1D6-F3AA73F3954A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Itens de Solução", "Itens de Solução", "{380A7511-A354-6D7A-0CC0-8FA1F1BA7B6C}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "application", "application\application.csproj", "{9CA1DCF6-2CF8-4DB0-A9EB-D381E4E0CFFF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "infrastructure", "infrastructure\infrastructure.csproj", "{3C963D62-8570-4320-AA81-6D3C6678BFD7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "dependency-injection", "dependency-injection\dependency-injection.csproj", "{9FEBB658-91C7-4785-B918-82E6FD9138C3}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +26,18 @@ Global
 		{470939A4-E5B7-4D3D-B1D6-F3AA73F3954A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{470939A4-E5B7-4D3D-B1D6-F3AA73F3954A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{470939A4-E5B7-4D3D-B1D6-F3AA73F3954A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9CA1DCF6-2CF8-4DB0-A9EB-D381E4E0CFFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9CA1DCF6-2CF8-4DB0-A9EB-D381E4E0CFFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9CA1DCF6-2CF8-4DB0-A9EB-D381E4E0CFFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9CA1DCF6-2CF8-4DB0-A9EB-D381E4E0CFFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C963D62-8570-4320-AA81-6D3C6678BFD7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C963D62-8570-4320-AA81-6D3C6678BFD7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C963D62-8570-4320-AA81-6D3C6678BFD7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C963D62-8570-4320-AA81-6D3C6678BFD7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9FEBB658-91C7-4785-B918-82E6FD9138C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FEBB658-91C7-4785-B918-82E6FD9138C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FEBB658-91C7-4785-B918-82E6FD9138C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9FEBB658-91C7-4785-B918-82E6FD9138C3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

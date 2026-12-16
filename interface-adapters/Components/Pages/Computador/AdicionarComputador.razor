@@ -1,0 +1,757 @@
+﻿@page "/computador/adicionar"
+@rendermode InteractiveServer
+
+@using Dtos.Computer
+@using Dtos.ComputerPhysicalLocation
+@using Dtos.Campus
+@using Dtos.Building
+@using Dtos.Room
+@using Microsoft.AspNetCore.Components.Forms
+@using Responses
+@using application.UseCases.ComputerPhysicalLocationUseCases
+@using application.UseCases.ComputerUseCases
+
+@inject NavigationManager Navigation
+@inject GetComputerPhysicalLocationUseCase getComputerPhysicalLocationUseCase
+@inject AddComputerUseCase addComputerUseCase
+
+<PageTitle>Adicionar computador</PageTitle>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Adicionar computador</h3>
+            <p class="text-muted">
+                Siga as etapas para cadastrar um novo computador.
+            </p>
+        </div>
+
+        <a href="/computadores" class="btn btn-outline-secondary">
+            Voltar
+        </a>
+    </div>
+
+    <!-- Progress indicator -->
+    <div class="mb-4">
+
+        <div class="d-flex justify-content-between mb-2">
+            <span class="fw-semibold">
+                Etapa @CurrentStep de 3
+            </span>
+
+            <span class="text-muted">
+                @GetStepDescription()
+            </span>
+        </div>
+
+        <div class="progress" style="height: 7px;">
+            <div class="progress-bar"
+                 role="progressbar"
+                 style="width: @(CurrentStep * 33.33)%">
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-2">
+            <small class="@(CurrentStep >= 1 ? "fw-bold" : "text-muted")">
+                Identificação
+            </small>
+
+            <small class="@(CurrentStep >= 2 ? "fw-bold" : "text-muted")">
+                Localização
+            </small>
+
+            <small class="@(CurrentStep >= 3 ? "fw-bold" : "text-muted")">
+                Finalização
+            </small>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            @if (CurrentStep == 1)
+            {
+                <!-- STEP 1: COMPUTER IDENTIFICATION -->
+
+                <h5 class="mb-1">Identificação do computador</h5>
+
+                <p class="text-muted mb-4">
+                    Informe os endereços físicos e de rede do computador.
+                </p>
+
+                <EditForm Model="@ComputerCreateDto"
+                          OnValidSubmit="@GoToLocationStep"
+                          FormName="ComputerIdentificationForm">
+
+                    <DataAnnotationsValidator />
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label">MAC Address</label>
+
+                            <InputText class="form-control"
+                                       @bind-Value="ComputerCreateDto.ComputerMacAddress"
+                                       placeholder="00:1A:2B:3C:4D:5E" />
+
+                            <ValidationMessage For="@(() => ComputerCreateDto.ComputerMacAddress)" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Endereço IPv4</label>
+
+                            <InputText class="form-control"
+                                       @bind-Value="ComputerCreateDto.ComputerIpv4Address"
+                                       placeholder="192.168.0.100" />
+
+                            <ValidationMessage For="@(() => ComputerCreateDto.ComputerIpv4Address)" />
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">
+                            Próximo
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+
+                </EditForm>
+            }
+
+            else if (CurrentStep == 2)
+            {
+                <!-- STEP 2: PHYSICAL LOCATION -->
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-1">Localização física</h5>
+
+                        <p class="text-muted mb-0">
+                            Selecione onde o computador será instalado.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-outline-primary"
+                            @onclick="OpenNewLocationForm">
+
+                        <i class="bi bi-plus-lg"></i>
+                        Nova localização
+                    </button>
+                </div>
+
+                @if (IsLoadingLocations)
+                {
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="text-muted mt-2">
+                            Carregando localizações...
+                        </p>
+                    </div>
+                }
+                else if (PhysicalLocations.Count == 0)
+                {
+                    <div class="alert alert-warning">
+                        Nenhuma localização física cadastrada.
+                        Utilize o botão "Nova localização" para cadastrar.
+                    </div>
+                }
+                else
+                {
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Localizações disponíveis
+                        </label>
+
+                        <InputSelect class="form-select"
+                                     TValue="Guid"
+                                     @bind-Value="ComputerCreateDto.IdComputerPhysicalLocation">
+
+                            <option value="@Guid.Empty">
+                                Selecione uma localização
+                            </option>
+
+                            @foreach (var location in PhysicalLocations)
+                            {
+                                <option value="@location.id_computer_physical_location">
+                                    @GetLocationDescription(location)
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(LocationError))
+                {
+                    <div class="text-danger small mb-3">
+                        @LocationError
+                    </div>
+                }
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-between">
+
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="PreviousStep">
+                        Voltar
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            @onclick="GoToFinalStep">
+                        Próximo
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+
+                </div>
+            }
+
+            else if (CurrentStep == 3)
+            {
+                <!-- STEP 3: COMPLEMENTARY INFORMATION -->
+
+                <h5 class="mb-1">Informações complementares</h5>
+
+                <p class="text-muted mb-4">
+                    Informe as demais características do computador.
+                </p>                
+
+                <hr class="my-4" />
+
+                <h6 class="mb-3">Resumo do cadastro</h6>
+
+                <div class="bg-light rounded p-3 mb-3">
+
+                    <p class="mb-2">
+                        <strong>MAC Address:</strong>
+                        @ComputerCreateDto.ComputerMacAddress
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>IPv4:</strong>
+                        @ComputerCreateDto.ComputerIpv4Address
+                    </p>
+
+                    <p class="mb-0">
+                        <strong>Localização:</strong>
+
+                        @if (SelectedLocation is not null)
+                        {
+                            @GetLocationDescription(SelectedLocation)
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                Não selecionada
+                            </span>
+                        }
+                    </p>
+
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(SubmitError))
+                {
+                    <div class="alert alert-danger">
+                        @SubmitError
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between">
+
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="PreviousStep">
+                        Voltar
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            disabled="@IsSubmitting"
+                            @onclick="HandleValidSubmit">
+
+                        @if (IsSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2">Cadastrando...</span>                            
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-lg">Cadastrar computador</i>                            
+                        }
+
+                    </button>
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- NEW PHYSICAL LOCATION MODAL -->
+@if (ShowNewLocationForm)
+{
+    <div class="modal-backdrop fade show"></div>
+
+    <div class="modal d-block"
+         tabindex="-1"
+         role="dialog">
+
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+                <EditForm Model="@PhysicalLocationCreateDto"
+                          OnValidSubmit="@HandleCreatePhysicalLocation"
+                          FormName="PhysicalLocationForm">
+
+                    <DataAnnotationsValidator />
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title">
+                            Nova localização física
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                @onclick="CloseNewLocationForm">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <!-- CAMPUS -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Campus</label>
+
+                            <InputSelect class="form-select"
+                                         TValue="Guid"
+                                         @bind-Value="PhysicalLocationCreateDto.IdCampus"
+                                         @bind-Value:after="OnCampusChanged">
+
+                                <option value="@Guid.Empty">
+                                    Selecione o campus
+                                </option>
+
+                                @foreach (var campus in Campuses)
+                                {
+                                    <option value="@campus.id_campus">
+                                        @campus.Name
+                                    </option>
+                                }
+
+                            </InputSelect>
+
+                            <ValidationMessage For="@(() => PhysicalLocationCreateDto.IdCampus)" />
+
+                        </div>
+
+                        <!-- BUILDING -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Prédio</label>
+
+                            <InputSelect class="form-select"
+                                         TValue="Guid"
+                                         @bind-Value="PhysicalLocationCreateDto.IdBuilding"
+                                         @bind-Value:after="OnBuildingChanged"
+                                         disabled="@(PhysicalLocationCreateDto.IdCampus == Guid.Empty)">
+
+                                <option value="@Guid.Empty">
+                                    Selecione o prédio
+                                </option>
+
+                                @foreach (var building in Buildings)
+                                {
+                                    <option value="@building.id_building">
+                                        @building.Name
+                                    </option>
+                                }
+
+                            </InputSelect>
+
+                            <ValidationMessage For="@(() => PhysicalLocationCreateDto.IdBuilding)" />
+
+                        </div>
+
+                        <!-- FLOOR -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Andar</label>
+
+                            <InputNumber class="form-control"
+                                         @bind-Value="PhysicalLocationCreateDto.FloorNumber"
+                                         placeholder="Ex.: 2" />
+
+                            <ValidationMessage For="@(() => PhysicalLocationCreateDto.FloorNumber)" />
+
+                        </div>
+
+                        <!-- ROOM -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">Sala</label>
+
+                            <InputSelect class="form-select"
+                                         TValue="Guid"
+                                         @bind-Value="PhysicalLocationCreateDto.IdRoom"
+                                         disabled="@(PhysicalLocationCreateDto.IdBuilding == Guid.Empty)">
+
+                                <option value="@Guid.Empty">
+                                    Selecione a sala
+                                </option>
+
+                                @foreach (var room in Rooms)
+                                {
+                                    <option value="@room.id_room">
+                                        @room.Name
+                                    </option>
+                                }
+
+                            </InputSelect>
+
+                            <ValidationMessage For="@(() => PhysicalLocationCreateDto.IdRoom)" />
+
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(LocationCreationError))
+                        {
+                            <div class="alert alert-danger">
+                                @LocationCreationError
+                            </div>
+                        }
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                @onclick="CloseNewLocationForm">
+                            Cancelar
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@IsCreatingLocation">
+
+                            @if (IsCreatingLocation)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2">Salvando...</span>                                
+                            }
+                            @* else
+                            {
+                                Salvar localização
+                                                } *@
+
+                        </button>
+
+                    </div>
+
+                </EditForm>
+
+            </div>
+        </div>
+    </div>
+}
+
+
+@code {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // --------------------------------------------------
+    // FORM MODELS
+    // --------------------------------------------------
+
+    private ComputerCreateDto ComputerCreateDto = new()
+    {
+        ComputerMacAddress = string.Empty,
+        ComputerIpv4Address = string.Empty,       
+        IdComputerPhysicalLocation = Guid.Empty
+    };
+
+    private ComputerPhysicalLocationCreateDto PhysicalLocationCreateDto = new()
+    {
+        IdCampus = Guid.Empty,
+        IdBuilding = Guid.Empty,
+        FloorNumber = 0,
+        IdRoom = Guid.Empty
+    };
+
+
+    // --------------------------------------------------
+    // NAVIGATION
+    // --------------------------------------------------
+
+    private int CurrentStep = 1;
+
+    private string GetStepDescription()
+    {
+        return CurrentStep switch
+        {
+            1 => "Identificação do computador",
+            2 => "Localização física",
+            3 => "Finalização",
+            _ => string.Empty
+        };
+    }
+
+    private async Task GoToLocationStep()
+    {
+        CurrentStep = 2;
+
+
+
+        // TODO: Consultar as localizações físicas utilizando o UseCase.
+
+        // Executar a consulta apenas quando necessário.
+
+
+
+        var computerPhysicalLocationHttpResponse = await getComputerPhysicalLocationUseCase.ExecuteAsync(1, 10);
+        var computerPhysicalLocationHttpResponseObject = await computerPhysicalLocationHttpResponse.Content.ReadFromJsonAsync<ApiResponse<List<ComputerPhysicalLocationReadDto>>>();
+
+
+
+        PhysicalLocations = computerPhysicalLocationHttpResponseObject.Data;
+    }
+
+    private void GoToFinalStep()
+    {
+        if (ComputerCreateDto.IdComputerPhysicalLocation == Guid.Empty)
+        {
+            LocationError = "Selecione uma localização física.";
+            return;
+        }
+
+        LocationError = string.Empty;
+        CurrentStep = 3;
+    }
+
+    private void PreviousStep()
+    {
+        if (CurrentStep > 1)
+            CurrentStep--;
+    }
+
+
+    // --------------------------------------------------
+    // PHYSICAL LOCATIONS
+    // --------------------------------------------------
+
+    private List<ComputerPhysicalLocationReadDto> PhysicalLocations = [];
+
+    private bool IsLoadingLocations;
+
+    private string LocationError = string.Empty;
+
+    private ComputerPhysicalLocationReadDto? SelectedLocation =>
+        PhysicalLocations.FirstOrDefault(
+            x => x.id_computer_physical_location ==
+                 ComputerCreateDto.IdComputerPhysicalLocation);
+
+    private string GetLocationDescription(
+        ComputerPhysicalLocationReadDto location)
+    {
+        return $"{location.Campus.Name} | " +
+               $"{location.Building.Name} | " +
+               $"Andar {location.Floor} | " +
+               $"{location.Room.Name}";
+    }
+
+
+    // --------------------------------------------------
+    // NEW PHYSICAL LOCATION
+    // --------------------------------------------------
+
+    private bool ShowNewLocationForm;
+    private bool IsCreatingLocation;
+
+    private string LocationCreationError = string.Empty;
+
+    private List<CampusReadDto> Campuses = [];
+    private List<BuildingReadDto> Buildings = [];
+    private List<RoomReadDto> Rooms = [];
+
+    private void OpenNewLocationForm()
+    {
+        ShowNewLocationForm = true;
+        LocationCreationError = string.Empty;
+
+        ResetPhysicalLocationForm();
+
+        // TODO: Consultar os campi utilizando o UseCase de leitura.
+    }
+
+    private void CloseNewLocationForm()
+    {
+        ShowNewLocationForm = false;
+    }
+
+    private void ResetPhysicalLocationForm()
+    {
+        PhysicalLocationCreateDto = new()
+        {
+            IdCampus = Guid.Empty,
+            IdBuilding = Guid.Empty,
+            FloorNumber = 0,
+            IdRoom = Guid.Empty
+        };
+
+        Buildings.Clear();
+        Rooms.Clear();
+    }
+
+    private void OnCampusChanged()
+    {
+        // Limpar os dados dependentes do campus anterior.
+        PhysicalLocationCreateDto.IdBuilding = Guid.Empty;
+        PhysicalLocationCreateDto.IdRoom = Guid.Empty;
+
+        Buildings.Clear();
+        Rooms.Clear();
+
+        // TODO: Consultar os prédios do campus selecionado utilizando o UseCase.
+    }
+
+    private void OnBuildingChanged()
+    {
+        // Limpar a sala selecionada anteriormente.
+        PhysicalLocationCreateDto.IdRoom = Guid.Empty;
+
+        Rooms.Clear();
+
+        // TODO: Consultar as salas do prédio selecionado utilizando o UseCase.
+    }
+
+    private async Task HandleCreatePhysicalLocation()
+    {
+        LocationCreationError = string.Empty;
+
+        if (PhysicalLocationCreateDto.IdCampus == Guid.Empty ||
+            PhysicalLocationCreateDto.IdBuilding == Guid.Empty ||
+            PhysicalLocationCreateDto.IdRoom == Guid.Empty)
+        {
+            LocationCreationError = "Preencha todos os campos da localização.";
+            return;
+        }
+
+        IsCreatingLocation = true;
+
+        try
+        {
+            // TODO:
+            // 1. Invocar o UseCase de criação da localização física.
+            // 2. Obter o ComputerPhysicalLocationReadDto retornado,
+            //    incluindo seu id_computer_physical_location.
+            // 3. Adicionar o resultado em PhysicalLocations.
+            // 4. Atualizar ComputerCreateDto.id_computer_physical_location
+            //    com o identificador da localização criada.
+            // 5. Fechar o formulário de criação.
+
+        }
+        catch (Exception)
+        {
+            LocationCreationError =
+                "Não foi possível cadastrar a localização física.";
+        }
+        finally
+        {
+            IsCreatingLocation = false;
+        }
+    }
+
+
+    // --------------------------------------------------
+    // COMPLEMENTARY DATA
+    // --------------------------------------------------
+
+    private class LookupOption
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
+    private List<LookupOption> ComputerTypes = [];
+    private List<LookupOption> PowerStatuses = [];
+    private List<LookupOption> Supports = [];
+
+
+    // --------------------------------------------------
+    // COMPUTER CREATION
+    // --------------------------------------------------
+
+    private bool IsSubmitting;
+    private string SubmitError = string.Empty;
+
+    private async Task HandleValidSubmit()
+    {
+        SubmitError = string.Empty;       
+
+        IsSubmitting = true;
+
+        try
+        {
+            addComputerUseCase.ExecuteAsync(ComputerCreateDto.ComputerMacAddress, ComputerCreateDto.ComputerIpv4Address, ComputerCreateDto.IdComputerPhysicalLocation);
+            //NavigateTo("/computador");
+            // TODO:
+            // Invocar o CreateComputerUseCase passando ComputerCreateDto.
+            // Após a criação bem-sucedida, navegar para /computadores.
+        }
+        catch (Exception)
+        {
+            SubmitError = "Não foi possível cadastrar o computador.";
+        }
+        finally
+        {
+            IsSubmitting = false;
+        }
+    }
+
+}

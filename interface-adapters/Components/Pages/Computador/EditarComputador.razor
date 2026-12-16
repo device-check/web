@@ -1,0 +1,318 @@
+﻿@page "/computador/editar/{id_computer}"
+@rendermode InteractiveServer
+
+@using Dtos.Computer
+@using System.ComponentModel.DataAnnotations
+@using Dtos.ComputerPhysicalLocation
+@using Responses
+@using application.UseCases.ComputerPhysicalLocationUseCases
+@using application.UseCases.ComputerUseCases
+
+@inject NavigationManager Navigation
+@inject GetComputerUseCase _getComputerUseCase
+@inject UpdateComputerUseCase _updateComputerUseCase
+@inject DeleteComputerUseCase _deleteComputerUseCase
+@inject GetComputerPhysicalLocationUseCase _getComputerPhysicalLocationUseCase
+
+<PageTitle>Editar computador</PageTitle>
+
+<div class="computer-form-page">
+
+    <header class="computer-form-header">
+        <div>
+            <h1>Editar computador</h1>
+            <p>Atualize as informações do computador cadastrado.</p>
+        </div>
+    </header>
+
+    @if (IsLoading)
+    {
+        <div class="empty-state">
+            <h3>Carregando computador...</h3>
+            <p>Aguarde enquanto buscamos os dados.</p>
+        </div>
+    }
+    else if (ErrorMessage is not null)
+    {
+        <div class="empty-state">
+            <h3>Não foi possível carregar o computador</h3>
+            <p>@ErrorMessage</p>
+
+            <button type="button" @onclick="GoBack">
+                Voltar
+            </button>
+        </div>
+    }
+    else
+    {
+        <section class="computer-form-content">
+
+            <EditForm Model="Model" OnValidSubmit="UpdateAsync" FormName="ComputerEdit">
+
+                <DataAnnotationsValidator />
+
+                <div class="form-section">
+                    <h2>Informações do computador</h2>
+
+                    <div class="form-group">
+                        <label for="macAddress">Endereço MAC</label>
+
+                        <InputText id="macAddress"
+                                   @bind-Value="Model.ComputerMacAddress"
+                                   placeholder="00:00:00:00:00:00" />
+
+                        <ValidationMessage For="@(() => Model.ComputerMacAddress)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ipv4Address">Endereço IPv4</label>
+
+                        <InputText id="ipv4Address"
+                                   @bind-Value="Model.ComputerIpv4Address"
+                                   placeholder="192.168.0.100" />
+
+                        <ValidationMessage For="@(() => Model.ComputerIpv4Address)" />
+                    </div>                    
+
+                    <div class="form-group">
+
+                        <label class="physicalLocation">
+                            Localizações disponíveis
+                        </label>
+
+                        <InputSelect class="form-select"
+                                     TValue="Guid?"
+                                     @bind-Value="Model.IdComputerPhysicalLocation">
+
+                            <option>
+                                Selecione uma localização
+                            </option>
+
+                            @foreach (var location in PhysicalLocations)
+                            {
+                                <option value="@location.id_computer_physical_location" class="form-select">
+                                    @GetLocationDescription(location)
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                    </div>
+                </div>
+
+                @if (ErrorMessage is not null)
+                {
+                    <div class="form-error">
+                        @ErrorMessage
+                    </div>
+                }
+
+                @if (SuccessMessage is not null)
+                {
+                    <div class="form-success">
+                        @SuccessMessage
+                    </div>
+                }
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-button"
+                            @onclick="GoBack">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="save-button"
+                            disabled="@IsSaving">
+                        @(IsSaving ? "Salvando..." : "Salvar alterações")
+                    </button>
+
+                </div>
+
+            </EditForm>
+
+            <div class="danger-zone">
+
+                <div>
+                    <h2>Excluir computador</h2>
+                    <p>
+                        Essa operação removerá o computador cadastrado.
+                    </p>
+                </div>
+
+                @if (!ShowDeleteConfirmation)
+                {
+                    <button type="button"
+                            class="delete-button"
+                            disabled="@IsDeleting"
+                            @onclick="() => ShowDeleteConfirmation = true">
+                        Excluir computador
+                    </button>
+                }
+                else
+                {
+                    <div class="delete-confirmation">
+                        <p>
+                            Tem certeza de que deseja excluir este computador?
+                        </p>
+
+                        <button type="button"
+                                class="cancel-button"
+                                @onclick="() => ShowDeleteConfirmation = false">
+                            Não, cancelar
+                        </button>
+
+                        <button type="button"
+                                class="delete-button"
+                                disabled="@IsDeleting"
+                                @onclick="DeleteAsync">
+                            @(IsDeleting ? "Excluindo..." : "Sim, excluir")
+                        </button>
+                    </div>
+                }
+
+            </div>
+
+        </section>
+    }
+</div>
+
+@code {
+
+    [Parameter]
+    public string id_computer { get; set; }
+
+    private ComputerUpdateDto Model { get; set; } = new();
+
+    private List<ComputerPhysicalLocationReadDto> PhysicalLocations = [];
+
+    private string? PhysicalLocationId { get; set; }
+
+    private bool IsLoading { get; set; } = true;
+
+    private bool IsSaving { get; set; }
+
+    private bool IsDeleting { get; set; }
+
+    private bool ShowDeleteConfirmation { get; set; }
+
+    private string? ErrorMessage { get; set; }
+
+    private string? SuccessMessage { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadComputerAsync();
+    }
+
+    private async Task LoadComputerAsync()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+
+        var physicalLocationsResponseMessage = await _getComputerPhysicalLocationUseCase.ExecuteAsync(1, 1000);
+        var apiResponses = await physicalLocationsResponseMessage.Content.ReadFromJsonAsync<ApiResponse<List<ComputerPhysicalLocationReadDto>>>();
+        PhysicalLocations = apiResponses.Data;
+
+        try
+        {
+            var httpResponse = await _getComputerUseCase.ExecuteAsync(id_computer);
+            var apiResponse = await httpResponse.Content.ReadFromJsonAsync<ApiResponse<ComputerReadDto>>();
+            var computer = apiResponse.Data;
+
+            Model.ComputerMacAddress = computer.ComputerMacAddress;
+            Model.ComputerIpv4Address = computer.ComputerIpv4Address;
+
+            PhysicalLocationId = computer.ComputerPhysicalLocation?.id_computer_physical_location.ToString();
+            // Executar o caso de uso GetComputerByMacAddressUseCase
+            // utilizando MacAddress como parâmetro.
+            //
+            // Após obter o ComputerReadDto, preencher:
+            //
+            // Model.ComputerMacAddress = computer.ComputerMacAddress;
+            // Model.ComputerIpv4Address = computer.ComputerIpv4Address;
+            //
+            // PhysicalLocationId = computer.ComputerPhysicalLocation
+            //     ?.IdComputerPhysicalLocation.ToString();
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "Não foi possível carregar os dados do computador.";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task UpdateAsync()
+    {
+        IsSaving = true;
+        ErrorMessage = null;
+        SuccessMessage = null;
+
+        try
+        {
+            await _updateComputerUseCase.ExecuteAsync(id_computer, Model.ComputerMacAddress, Model.ComputerIpv4Address, Model.IdComputerPhysicalLocation);
+            // Converter o identificador da localização física:
+            //
+            // Model.IdComputerPhysicalLocation =
+            //     Guid.Parse(PhysicalLocationId);
+
+            // Executar o caso de uso UpdateComputerUseCase
+            // enviando Model.
+
+            // Verificar o resultado da operação.
+
+            SuccessMessage = "Computador atualizado com sucesso.";
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "Não foi possível atualizar o computador.";
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        IsDeleting = true;
+        ErrorMessage = null;
+
+        try
+        {
+            await _deleteComputerUseCase.ExecuteAsync(id_computer);
+            // Executar o caso de uso DeleteComputerUseCase
+            // utilizando MacAddress como parâmetro.
+
+            // Verificar o resultado da operação.
+
+            Navigation.NavigateTo("/computador");
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "Não foi possível excluir o computador.";
+        }
+        finally
+        {
+            IsDeleting = false;
+        }
+    }
+
+    private string GetLocationDescription(
+        ComputerPhysicalLocationReadDto location)
+    {
+        return $"{location.Campus.Name} | " +
+               $"{location.Building.Name} | " +
+               $"Andar {location.Floor} | " +
+               $"{location.Room.Name}";
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/computador");
+    }
+}

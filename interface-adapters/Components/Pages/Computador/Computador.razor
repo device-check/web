@@ -1,0 +1,306 @@
+﻿@page "/computador"
+@rendermode InteractiveServer
+
+@using Dtos.Computer
+@using Responses
+@using application.UseCases.ComputerUseCases
+
+@inject GetComputerUseCase GetComputerUseCase
+
+<PageTitle>Listagem de computadores</PageTitle>
+
+<div class="computers-page">
+
+    <header class="computers-header">
+        <div>
+            <h1>Computadores</h1>
+            <p>Gerencie e acompanhe os computadores cadastrados.</p>
+        </div>
+
+        <a href="/computador/adicionar" class="add-computer-button">
+            <span class="add-icon">+</span>
+            <span>Adicionar computador</span>
+        </a>
+    </header>
+
+    <section class="computers-content">
+
+        <div class="table-toolbar">
+
+            <div class="search-container">
+                <input type="search"
+                       placeholder="Buscar por MAC, IP, tipo ou localização..."
+                       @bind="SearchTerm"
+                       @bind:event="oninput" />
+            </div>
+
+            @if (IsLoading)
+            {
+                <span class="record-count">
+                    Carregando computadores...
+                </span>
+            }
+            else if (ErrorMessage is not null)
+            {
+                <span class="record-count">
+                    Erro ao carregar registros.
+                </span>
+            }
+            else if (ApiResponse is not null)
+            {
+                <span class="record-count">
+                    @TotalItems registros
+                </span>
+            }
+
+        </div>
+
+        @if (IsLoading)
+        {
+            <div class="empty-state">
+                <h3>Carregando computadores...</h3>
+                <p>Aguarde enquanto buscamos os registros.</p>
+            </div>
+        }
+        else if (ErrorMessage is not null)
+        {
+            <div class="empty-state">
+                <h3>Não foi possível carregar os computadores</h3>
+                <p>@ErrorMessage</p>
+            </div>
+        }
+        else if (Computers.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>Nenhum computador cadastrado</h3>
+                <p>Os computadores cadastrados aparecerão aqui.</p>
+            </div>
+        }
+        else if (!FilteredComputers.Any())
+        {
+            <div class="empty-state">
+                <h3>Nenhum resultado encontrado</h3>
+                <p>Tente pesquisar utilizando outro termo.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="computers-table">
+
+                    <thead>
+                        <tr>
+                            <th>Endereço MAC</th>
+                            <th>Endereço IPv4</th>
+                            <th>Status</th>
+                            <th>Tipo</th>
+                            <th>Campus</th>
+                            <th>Bloco</th>
+                            <th>Andar</th>
+                            <th>Sala</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var computer in FilteredComputers)
+                        {
+                            <tr @key="computer.ComputerMacAddress"
+                                @onclick="() => OpenComputerAsync(computer.id_computer)"
+                                class="computer-row">
+
+                                <td class="mac-address">
+                                    @computer.ComputerMacAddress
+                                </td>
+
+                                <td class="ip-address">
+                                    @computer.ComputerIpv4Address
+                                </td>
+
+                                <td>
+                                    <span class="@GetPowerStatusClass(computer.ComputerPowerStatus)">
+                                        <span class="status-dot"></span>
+
+                                        @(string.IsNullOrWhiteSpace(computer.ComputerPowerStatus)
+                                                                        ? "Não informado"
+                                                                        : computer.ComputerPowerStatus)
+                            </span>
+                        </td>
+
+                                <td>
+                                    @computer.ComputerType
+                                </td>
+
+                                <td class="location">
+                                    @(computer.ComputerPhysicalLocation?.Campus?.Name ?? "—")
+                                </td>
+
+                                <td class="location">
+                                    @(computer.ComputerPhysicalLocation?.Building?.Name ?? "—")
+                                </td>
+
+                                <td class="location">
+                                    @(computer.ComputerPhysicalLocation?.Floor.ToString() ?? "—")
+                                </td>
+
+                                <td class="location">
+                                    @(computer.ComputerPhysicalLocation?.Room?.Name ?? "—")
+                                </td>
+
+                            </tr>
+                                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        @if (!IsLoading && ErrorMessage is null && TotalPages > 0)
+        {
+            <div class="pagination">
+
+                <button disabled="@(CurrentPage <= 1)"
+                        @onclick="PreviousPageAsync">
+                    Anterior
+                </button>
+
+                <span>
+                    Página @CurrentPage de @TotalPages
+                </span>
+
+                <button disabled="@(CurrentPage >= TotalPages)"
+                        @onclick="NextPageAsync">
+                    Próxima
+                </button>
+
+            </div>
+        }
+
+    </section>
+
+</div>
+
+
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private bool IsLoading { get; set; } = true;
+
+    private string? ErrorMessage { get; set; }
+
+    private const int PageSize = 10;
+
+    private ApiResponse<List<ComputerReadDto>>? ApiResponse { get; set; }
+
+    private IReadOnlyCollection<ComputerReadDto> Computers { get; set; }
+        = Array.Empty<ComputerReadDto>();
+
+    private int CurrentPage =>
+        ApiResponse?.MetaData.Pagination.CurrentPage ?? 1;
+
+    private int TotalPages =>
+        ApiResponse?.MetaData.Pagination.TotalPages ?? 0;
+
+    private int TotalItems =>
+        ApiResponse?.MetaData.Pagination.TotalItems ?? 0;
+
+    private string SearchTerm { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadComputersAsync(1);
+    }
+
+    private async Task LoadComputersAsync(int page)
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+
+        try
+        {
+            var responseSerialized =
+                await GetComputerUseCase.ExecuteAsync(page, PageSize);
+
+            responseSerialized.EnsureSuccessStatusCode();
+
+            ApiResponse = await responseSerialized.Content
+                .ReadFromJsonAsync<ApiResponse<List<ComputerReadDto>>>();
+
+            Computers = ApiResponse?.Data ?? [];
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "Não foi possível carregar os computadores.";
+            Computers = Array.Empty<ComputerReadDto>();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task PreviousPageAsync()
+    {
+        if (CurrentPage > 1)
+            await LoadComputersAsync(CurrentPage - 1);
+    }
+
+    private async Task NextPageAsync()
+    {
+        if (CurrentPage < TotalPages)
+            await LoadComputersAsync(CurrentPage + 1);
+    }
+
+    private IEnumerable<ComputerReadDto> FilteredComputers =>
+        Computers.Where(computer =>
+            string.IsNullOrWhiteSpace(SearchTerm) ||
+            Contains(computer.ComputerMacAddress, SearchTerm) ||
+            Contains(computer.ComputerIpv4Address, SearchTerm) ||
+            Contains(computer.ComputerType, SearchTerm) ||
+            Contains(GetLocation(computer), SearchTerm) ||
+            Contains(computer.ComputerPowerStatus, SearchTerm)
+        );
+
+    private static bool Contains(string? source, string search) =>
+        source?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false;
+
+    private static string GetLocation(ComputerReadDto computer)
+    {
+        var location = computer.ComputerPhysicalLocation;
+
+        if (location is null)
+            return "Localização não informada";
+
+        return $"{location.Campus?.Name ?? "—"} / " +
+               $"{location.Building?.Name ?? "—"} / " +
+               $"Andar {location.Floor} / " +
+               $"{location.Room?.Name ?? "—"}";
+    }
+
+    private static string GetPowerStatusClass(string? status)
+    {
+        var normalizedStatus = status?.Trim().ToLowerInvariant();
+
+        return normalizedStatus switch
+        {
+            "on" or "online" or "ligado" or "poweredon" or "powered_on"
+                => "status status-online",
+
+            "off" or "offline" or "desligado" or "poweredoff" or "powered_off"
+                => "status status-offline",
+
+            _ => "status status-unknown"
+        };
+    }
+
+    private void OpenComputerAsync(string id_computer)
+    {
+        // var encodedMac = Uri.EscapeDataString(macAddress);
+
+        Navigation.NavigateTo($"/computador/editar/{id_computer}");
+    }
+}
+

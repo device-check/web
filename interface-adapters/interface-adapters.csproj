@@ -8,4 +8,19 @@
     <AssemblyName>$(AssemblyName.Replace(' ', '_'))</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="Dtos\Computers\**" />
+    <Content Remove="Dtos\Computers\**" />
+    <EmbeddedResource Remove="Dtos\Computers\**" />
+    <None Remove="Dtos\Computers\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dependency-injection\dependency-injection.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Responses\" />
+  </ItemGroup>
+
 </Project>
