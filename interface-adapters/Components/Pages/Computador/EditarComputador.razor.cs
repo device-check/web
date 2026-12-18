@@ -91,6 +91,8 @@ namespace interface_adapters.Components.Pages.Computador
                 await UpdateComputer.ExecuteAsync(id_computer, Model);
 
                 SuccessMessage = "Computador atualizado com sucesso.";
+
+                Navigation.NavigateTo("/computador");
             }
             catch (Exception)
             {

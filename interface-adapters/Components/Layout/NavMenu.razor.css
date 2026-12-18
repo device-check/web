@@ -46,6 +46,14 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-list-nested' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M4.5 11.5A.5.5 0 0 1 5 11h10a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 1 3h10a.5.5 0 0 1 0 1H1a.5.5 0 0 1-.5-.5z'/%3E%3C/svg%3E");
 }
 
+.bi-computer-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 2.5h12v8H2zM8 10.5v3M5.5 13.5h5'/%3E%3C/svg%3E");
+}
+
+.bi-location-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 14.5C5.5 11.5 3.5 9 3.5 6.5a4.5 4.5 0 0 1 9 0c0 2.5-2 5-4.5 8z'/%3E%3Ccircle cx='8' cy='6.5' r='1.6'/%3E%3C/svg%3E");
+}
+
 .nav-item {
     font-size: 0.9rem;
     padding-bottom: 0.5rem;
@@ -79,6 +87,109 @@
 .nav-item ::deep .nav-link:hover {
     background-color: rgba(255,255,255,0.1);
     color: white;
+}
+
+/* ===== Grupo "Inventário": submenu aberto ao passar o mouse ===== */
+
+.bi-archive-nav-menu {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M1.5 2.5h13v3h-13zM2.5 5.5v8h11v-8M6.5 8.5h3'/%3E%3C/svg%3E");
+}
+
+.nav-group-header {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 3rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: #d7d7d7;
+    font: inherit;
+    line-height: 3rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nav-group:hover .nav-group-header {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+}
+
+.nav-group-chevron {
+    margin-left: auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+/* Área recolhível (grid 0fr -> 1fr anima a altura sem precisar saber o tamanho) */
+.nav-group-items {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.2s ease;
+}
+
+.nav-group-items-inner {
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden; /* itens recolhidos não recebem foco do teclado */
+    transition: visibility 0.2s;
+}
+
+.nav-subitem {
+    padding-top: 0.25rem;
+    font-size: 0.9rem;
+}
+
+    .nav-subitem ::deep .nav-link {
+        padding-left: 2rem; /* recuo em relação ao cabeçalho */
+    }
+
+/* Abertura por mouse */
+.nav-group:hover .nav-group-items {
+    grid-template-rows: 1fr;
+}
+
+.nav-group:hover .nav-group-items-inner {
+    visibility: visible;
+}
+
+.nav-group:hover .nav-group-chevron {
+    transform: rotate(-135deg);
+}
+
+/* Abertura por teclado (Tab). Regras separadas: se o navegador não
+   conhecer :has(), só estas são ignoradas e o hover continua funcionando. */
+.nav-group:has(:focus-visible) .nav-group-items {
+    grid-template-rows: 1fr;
+}
+
+.nav-group:has(:focus-visible) .nav-group-items-inner {
+    visibility: visible;
+}
+
+.nav-group:has(:focus-visible) .nav-group-chevron {
+    transform: rotate(-135deg);
+}
+
+/* Celular: não existe hover, então o grupo fica sempre aberto */
+@media (max-width: 640.98px) {
+    .nav-group-items {
+        grid-template-rows: 1fr;
+    }
+
+    .nav-group-items-inner {
+        visibility: visible;
+    }
+
+    .nav-group-chevron {
+        transform: rotate(-135deg);
+    }
 }
 
 .nav-scrollable {

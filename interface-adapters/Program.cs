@@ -1,3 +1,4 @@
+using dependency_injection;
 using interface_adapters.Components;
 
 var builder = WebApplication.CreateBuilder(args);

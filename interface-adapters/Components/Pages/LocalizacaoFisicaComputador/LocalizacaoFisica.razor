@@ -1,0 +1,149 @@
+﻿@page "/localizacaofisica"
+@rendermode InteractiveServer
+
+<PageTitle>Listagem de computadores</PageTitle>
+
+<div class="computers-page">
+
+    <header class="computers-header">
+        <div>
+            <h1>Localizações físicas</h1>
+            <p>Gerencie e acompanhe as localizações físicas cadastradas.</p>
+        </div>
+
+        <a href="/localizacaofisica/adicionar" class="add-computer-button">
+            <span class="add-icon">+</span>
+            <span>Adicionar Localização Física</span>
+        </a>
+    </header>
+
+    <section class="computers-content">
+
+        <div class="table-toolbar">
+
+            <div class="search-container">
+                <input type="search"
+                       placeholder="Buscar por Campus, Bloco, Andar ou Sala..."
+                       @bind="SearchTerm"
+                       @bind:event="oninput" />
+            </div>
+
+            @if (IsLoading)
+            {
+                <span class="record-count">
+                    Carregando as localizações...
+                </span>
+            }
+            else if (ErrorMessage is not null)
+            {
+                <span class="record-count">
+                    Erro ao carregar registros.
+                </span>
+            }
+            else if (PagedComputerPhysicalLocations is not null)
+            {
+                <span class="record-count">
+                    @TotalItems registros
+                </span>
+            }
+
+        </div>
+
+        @if (IsLoading)
+        {
+            <div class="empty-state">
+                <h3>Carregando as localizações...</h3>
+                <p>Aguarde enquanto buscamos os registros.</p>
+            </div>
+        }
+        else if (ErrorMessage is not null)
+        {
+            <div class="empty-state">
+                <h3>Não foi possível carregar as localizações físicas.</h3>
+                <p>@ErrorMessage</p>
+            </div>
+        }
+        else if (ComputerPhysicalLocations.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>Nenhuma localização física cadastrada.</h3>
+                <p>As localizações físicas cadastradas aparecerão aqui.</p>
+            </div>
+        }
+        else if (!FilteredComputerPhysicalLocations.Any())
+        {
+            <div class="empty-state">
+                <h3>Nenhum resultado encontrado</h3>
+                <p>Tente pesquisar utilizando outro termo.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="computers-table">
+
+                    <thead>
+                        <tr>
+                            <th>Campus</th>
+                            <th>Bloco</th>
+                            <th>Andar</th>
+                            <th>Sala</th>                            
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var computerPhysicalLocation in FilteredComputerPhysicalLocations)
+                        {
+                            <tr @key="computerPhysicalLocation.id_computer_physical_location"
+                                @onclick="() => OpenComputerPhysicalLocation(computerPhysicalLocation.id_computer_physical_location.ToString())"
+                                class="computer-row">                                
+
+                                <td class="location">
+                                    @(computerPhysicalLocation.Campus.Name)
+                                </td>
+
+                                <td class="location">
+                                    @(computerPhysicalLocation.Building.Name)
+                                </td>
+
+                                <td class="location">
+                                    @(computerPhysicalLocation.Floor.ToString())
+                                </td>
+
+                                <td class="location">
+                                    @(computerPhysicalLocation.Room.Name)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        @if (!IsLoading && ErrorMessage is null && TotalPages > 0)
+        {
+            <div class="pagination">
+
+                <button disabled="@(CurrentPage <= 1)"
+                        @onclick="PreviousPageAsync">
+                    Anterior
+                </button>
+
+                <span>
+                    Página @CurrentPage de @TotalPages
+                </span>
+
+                <button disabled="@(CurrentPage >= TotalPages)"
+                        @onclick="NextPageAsync">
+                    Próxima
+                </button>
+
+            </div>
+        }
+
+    </section>
+
+</div>

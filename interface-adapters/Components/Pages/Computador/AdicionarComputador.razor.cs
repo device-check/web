@@ -183,7 +183,7 @@ namespace interface_adapters.Components.Pages.Computador
                 // 1. Invocar o UseCase de criação da localização física.
                 // 2. Obter o ComputerPhysicalLocationReadDto retornado,
                 //    incluindo seu id_computer_physical_location.
-                // 3. Adicionar o resultado em PhysicalLocations.
+                // 3. Adicionar o resultado em PhysicalLocation.
                 // 4. Atualizar ComputerCreateDto.IdComputerPhysicalLocation
                 //    com o identificador da localização criada.
                 // 5. Fechar o formulário de criação.

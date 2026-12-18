@@ -1,0 +1,293 @@
+﻿@page "/localizacaofisica/adicionar"
+@rendermode InteractiveServer
+
+<PageTitle>Adicionar localização física</PageTitle>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Adicionar localização física</h3>
+            <p class="text-muted">
+                Informe o campus, o prédio, o andar e a sala da nova localização.
+            </p>
+        </div>
+
+        <a href="/localizacaofisica" class="btn btn-outline-secondary">
+            Voltar
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            @if (IsLoading)
+            {
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted mt-2">
+                        Carregando campus, prédios e salas...
+                    </p>
+                </div>
+            }
+            else if (LoadError is not null)
+            {
+                <div class="alert alert-danger">
+                    @LoadError
+                </div>
+
+                <button type="button"
+                        class="btn btn-outline-primary"
+                        @onclick="LoadOptionsAsync">
+                    Tentar novamente
+                </button>
+            }
+            else
+            {
+                <h5 class="mb-1">Dados da localização</h5>
+
+                <p class="text-muted mb-4">
+                    Selecione cada item. Se a opção que procura não existir, use o botão "Novo" ao lado do campo para cadastrá-la.
+                </p>
+
+                <EditForm Model="@Model" OnValidSubmit="@HandleSubmit">
+
+                    <DataAnnotationsValidator />
+
+                    <div class="row g-3">
+
+                        <!-- CAMPUS -->
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="campus">Campus</label>
+
+                            <div class="input-group">
+                                <InputSelect id="campus"
+                                             class="form-select"
+                                             TValue="Guid"
+                                             @bind-Value="Model.IdCampus">
+
+                                    <option value="@Guid.Empty">
+                                        Selecione o campus
+                                    </option>
+
+                                    @foreach (var campus in Campuses)
+                                    {
+                                        <option value="@campus.id_campus">
+                                            @campus.Name
+                                        </option>
+                                    }
+
+                                </InputSelect>
+
+                                <button type="button"
+                                        class="btn btn-outline-primary"
+                                        @onclick="() => OpenQuickAdd(QuickAddKind.Campus)">
+                                    Novo
+                                </button>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(CampusError))
+                            {
+                                <div class="text-danger small mt-1">
+                                    @CampusError
+                                </div>
+                            }
+                        </div>
+
+                        <!-- BUILDING -->
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="building">Bloco</label>
+
+                            <div class="input-group">
+                                <InputSelect id="building"
+                                             class="form-select"
+                                             TValue="Guid"
+                                             @bind-Value="Model.IdBuilding">
+
+                                    <option value="@Guid.Empty">
+                                        Selecione o bloco
+                                    </option>
+
+                                    @foreach (var building in Buildings)
+                                    {
+                                        <option value="@building.id_building">
+                                            @building.Name
+                                        </option>
+                                    }
+
+                                </InputSelect>
+
+                                <button type="button"
+                                        class="btn btn-outline-primary"
+                                        @onclick="() => OpenQuickAdd(QuickAddKind.Building)">
+                                    Novo
+                                </button>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(BuildingError))
+                            {
+                                <div class="text-danger small mt-1">
+                                    @BuildingError
+                                </div>
+                            }
+                        </div>
+
+                        <!-- FLOOR -->
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="floor">Andar</label>
+
+                            <InputNumber id="floor"
+                                         class="form-control"
+                                         @bind-Value="Model.FloorNumber"
+                                         placeholder="Ex.: 2" />
+
+                            <ValidationMessage For="@(() => Model.FloorNumber)" />
+                        </div>
+
+                        <!-- ROOM -->
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="room">Sala</label>
+
+                            <div class="input-group">
+                                <InputSelect id="room"
+                                             class="form-select"
+                                             TValue="Guid"
+                                             @bind-Value="Model.IdRoom">
+
+                                    <option value="@Guid.Empty">
+                                        Selecione a sala
+                                    </option>
+
+                                    @foreach (var room in Rooms)
+                                    {
+                                        <option value="@room.id_room">
+                                            @room.Name
+                                        </option>
+                                    }
+
+                                </InputSelect>
+
+                                <button type="button"
+                                        class="btn btn-outline-primary"
+                                        @onclick="() => OpenQuickAdd(QuickAddKind.Room)">
+                                    Novo
+                                </button>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(RoomError))
+                            {
+                                <div class="text-danger small mt-1">
+                                    @RoomError
+                                </div>
+                            }
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    @if (!string.IsNullOrWhiteSpace(SubmitError))
+                    {
+                        <div class="alert alert-danger">
+                            @SubmitError
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between">
+
+                        <a href="/localizacaofisica" class="btn btn-outline-secondary">
+                            Cancelar
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@IsSubmitting">
+
+                            @(IsSubmitting ? "Cadastrando..." : "Cadastrar localização")
+
+                        </button>
+
+                    </div>
+
+                </EditForm>
+            }
+
+        </div>
+    </div>
+
+</div>
+
+<!-- QUICK ADD MODAL (novo campus, prédio ou sala) -->
+@if (QuickAdd != QuickAddKind.None)
+{
+    <div class="modal-backdrop fade show"></div>
+
+    <div class="modal d-block"
+         tabindex="-1"
+         role="dialog">
+
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+                <form @onsubmit="SaveQuickAddAsync">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title">
+                            @QuickAddTitle
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                aria-label="Fechar"
+                                @onclick="CloseQuickAdd">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <label class="form-label" for="quickAddName">Nome</label>
+
+                        <input id="quickAddName"
+                               class="form-control"
+                               @bind="QuickAddName"
+                               @bind:event="oninput" />
+
+                        @if (!string.IsNullOrWhiteSpace(QuickAddError))
+                        {
+                            <div class="text-danger small mt-2">
+                                @QuickAddError
+                            </div>
+                        }
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                @onclick="CloseQuickAdd">
+                            Cancelar
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@IsSavingQuickAdd">
+
+                            @(IsSavingQuickAdd ? "Salvando..." : "Salvar")
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+}

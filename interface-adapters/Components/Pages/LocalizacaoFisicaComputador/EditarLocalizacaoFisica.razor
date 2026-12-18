@@ -1,0 +1,197 @@
+﻿@page "/localizacaofisica/editar/{id_computer_physical_location}"
+
+@using Presentation
+@rendermode InteractiveServer
+
+<PageTitle>Editar localização física</PageTitle>
+
+<div class="computer-form-page">
+
+    <header class="computer-form-header">
+        <div>
+            <h1>Editar localização física</h1>
+            <p>Atualize as informações da localização física cadastrada.</p>
+        </div>
+    </header>
+
+    @if (IsLoading)
+    {
+        <div class="empty-state">
+            <h3>Carregando localização física...</h3>
+            <p>Aguarde enquanto buscamos os dados.</p>
+        </div>
+    }
+    else if (LoadErrorMessage is not null)
+    {
+        <div class="empty-state">
+            <h3>Não foi possível carregar a localização física</h3>
+            <p>@LoadErrorMessage</p>
+
+            <button type="button" @onclick="GoBack">
+                Voltar
+            </button>
+        </div>
+    }
+    else
+    {
+        <section class="computer-form-content">
+
+            <EditForm Model="Model" OnValidSubmit="UpdateAsync" FormName="ComputerPhysicalLocationEdit">
+
+                <DataAnnotationsValidator />
+
+                <div class="form-section">
+                    <h2>Informações da localização física</h2>
+
+                    <div class="form-group">
+                        <label for="Campus">Campus</label>
+
+                        <InputSelect class="form-select" TValue="Guid?" @bind-Value="Model.IdCampus">
+
+                            <option>
+                                @PhysicalLocation.Campus.Name
+                            </option>
+
+                            @foreach (var campus in Campus)
+                            {
+                                <option value="@campus.id_campus" class="form-select">
+                                    @campus.Name
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                        @* <ValidationMessage For="@(() => Model.ComputerMacAddress)" /> *@
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Building">Bloco</label>
+
+                        <InputSelect class="form-select" TValue="Guid?" @bind-Value="Model.IdBuilding">
+
+                            <option>
+                                @PhysicalLocation.Building.Name
+                            </option>
+
+                            @foreach (var building in Building)
+                            {
+                                <option value="@building.id_building" class="form-select">
+                                    @building.Name
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                        @* <ValidationMessage For="@(() => Model.ComputerIpv4Address)" /> *@
+                    </div>
+
+                    <div class="form-group">
+
+                        <label class="physicalLocation" for="Andar">
+                            Andar
+                        </label>
+
+                        <InputNumber id="Andar" @bind-Value="Model.FloorNumber" placeholder="0" />
+
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Room">Sala</label>
+
+                        <InputSelect class="form-select" TValue="Guid?" @bind-Value="Model.IdRoom">
+
+                            <option>
+                                @PhysicalLocation.Room.Name
+                            </option>
+
+                            @foreach (var room in Room)
+                            {
+                                <option value="@room.id_room" class="form-select">
+                                    @room.Name
+                                </option>
+                            }
+
+                        </InputSelect>
+
+                        @* <ValidationMessage For="@(() => Model.ComputerIpv4Address)" /> *@
+                    </div>
+                </div>
+
+                @if (ErrorMessage is not null)
+                {
+                    <div class="form-error">
+                        @ErrorMessage
+                    </div>
+                }
+
+                @if (SuccessMessage is not null)
+                {
+                    <div class="form-success">
+                        @SuccessMessage
+                    </div>
+                }
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-button"
+                            @onclick="GoBack">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="save-button"
+                            disabled="@IsSaving">
+                        @(IsSaving ? "Salvando..." : "Salvar alterações")
+                    </button>
+
+                </div>
+
+            </EditForm>
+
+            <div class="danger-zone">
+
+                <div>
+                    <h2>Excluir localização física</h2>
+                    <p>
+                        ATENÇÃO! Esta operação removerá a localização física e todos os dispositivos associados a esta.
+                    </p>
+                </div>
+
+                @if (!ShowDeleteConfirmation)
+                {
+                    <button type="button"
+                            class="delete-button"
+                            disabled="@IsDeleting"
+                            @onclick="() => ShowDeleteConfirmation = true">
+                        Excluir localização
+                    </button>
+                }
+                else
+                {
+                    <div class="delete-confirmation">
+                        <p>
+                            Tem certeza de que deseja excluir esta localização física?
+                        </p>
+
+                        <button type="button"
+                                class="cancel-button"
+                                @onclick="() => ShowDeleteConfirmation = false">
+                            Não, cancelar
+                        </button>
+
+                        <button type="button"
+                                class="delete-button"
+                                disabled="@IsDeleting"
+                                @onclick="DeleteAsync">
+                            @(IsDeleting ? "Excluindo..." : "Sim, excluir")
+                        </button>
+                    </div>
+                }
+
+            </div>
+
+        </section>
+    }
+</div>
+
